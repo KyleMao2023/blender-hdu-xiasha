@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>飞越杭电 · 连续航拍版</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071525;color:#f1fbff;font:16px/1.65 "Microsoft YaHei",sans-serif}
+main{max-width:1460px;padding:clamp(16px,4vw,62px);margin:auto}header,nav,.links{display:flex;gap:12px 26px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:26px}h1{font-size:clamp(32px,4vw,60px);margin:0;line-height:1.4}b{color:#75f6fc;font:600 13px/2 system-ui;letter-spacing:.2em}button{font:inherit;font-size:15px;cursor:pointer;border:1px solid #27516a;color:inherit;background:none;padding:9px 18px;border-radius:5px}
+button:hover,button:focus-visible,button[aria-pressed=true]{border-color:#7cf5ff;background:#0d3950;color:white}
+section{display:grid;grid-template-columns:minmax(0,1fr) min(310px,27%);gap:16px}
+.stage{display:grid;place-items:center;background:linear-gradient(135deg,#0b2238,#020c19);min-height:280px}
+video{width:100%;height:auto;display:block;max-height:76vh;object-fit:contain}
+aside{position:relative}#timeline{display:flex;flex-direction:column;gap:2px;position:absolute;inset:0;overflow:auto;scrollbar-color:#30617d #0e2032}
+#timeline button{display:flex;align-items:center;gap:15px;border:none;text-align:left;padding:9px 12px;min-height:43px;line-height:1.3}
+time{font:14px monospace;color:#70e5f5}#timeline [aria-current=true]{background:#154159;box-shadow:inset 3px 0 #64f4f8}
+a{color:#8becf9;text-underline-offset:5px;font-size:15px}p{color:#adc4d7;font-size:14px}nav{gap:10px}.links{padding:23px 0 12px}
+footer{margin-top:22px;padding-top:12px;border-top:1px solid #244256}
+@media(max-width:860px){section{display:block}aside{height:220px;margin-top:14px}.stage{min-height:0}nav button{flex:1}nav{width:100%}header{margin-bottom:14px}}
+.rail{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.chart{height:min(56%,310px);background:#061323;min-height:0}
+#plan{width:100%;height:100%;object-fit:contain}
+#timeline{position:static;flex:1;overflow-y:auto;min-height:0}
+#timeline button{flex-shrink:0}
+@media(max-width:860px){aside{height:clamp(170px,38vw,270px)}.rail{flex-direction:row;gap:7px}.chart{height:100%;width:min(41%,270px)}#timeline button{font-size:13px;gap:7px;padding:6px;min-height:36px}time{font-size:12px}}
+</style></head>
+<body><main><header><div><b>HDU　 /　 XIASHA　 04.1</b><h1>飞越杭电</h1></div>
+<nav aria-label="选择画幅"><button id="phone" aria-pressed="false">竖屏　9∶16</button><button id="wide" aria-pressed="true">横屏　16∶9</button></nav></header>
+<section><div class="stage"><video controls playsinline id="player" preload="metadata" poster="HDU_Cover_Wide.jpg" src="HDU_Flight.mp4"></video></div>
+<aside><div class="rail"><div class="chart"><canvas width="1215" height="1215" id="plan" aria-label="北向朝上的校园航线图"></canvas></div><div id="timeline" aria-label="航线章节"></div></div></aside></section>
+<div class="links"><a href="HDU_Vertical.mp4" download>竖屏成片</a><a href="HDU_Cover_Phone.jpg" download>竖屏封面</a><a href="HDU_Flight.mp4" download>横屏成片</a><a href="HDU_Cover_Wide.jpg" download>横屏封面</a><a href="HDU_Xiasha.blend" download>Blender 工程</a></div>
+<footer><b>01∶28　 /　 60 FPS　 /　 29 个地标</b><p>南门至全景一镜连续飞行。地图北向朝上，青色扇形指示镜头朝向，金色圆点标出当前地标。可点选章节跳转，切换画幅时保留播放进度。</p>
+<p>本片为校园三维模拟航拍。两种画幅分别取景，地标在首次重点展示时标注。建筑尺度和校外环境按参考照片估算。</p></footer></main>
+<script src="guide.js"></script><script>
+const $=k=>document.getElementById(k)
+const player=$('player'),timeline=$('timeline')
+const chapters=flightGuide.times
+function choose(phone){
+ if($(phone?'phone':'wide').getAttribute('aria-pressed')==='true')return
+ const pos=player.currentTime,resume=!player.paused
+ player.pause()
+ $('phone').setAttribute('aria-pressed',String(phone))
+ $('wide').setAttribute('aria-pressed',String(!phone))
+ player.poster=phone?'HDU_Cover_Phone.jpg':'HDU_Cover_Wide.jpg'
+ player.src=phone?'HDU_Vertical.mp4':'HDU_Flight.mp4'
+ player.onloadedmetadata=()=>{if(pos>0)player.currentTime=pos;if(resume)player.play()}
+}
+$('phone').onclick=()=>choose(true)
+$('wide').onclick=()=>choose(false)
+if(matchMedia('(max-width:670px)').matches)choose(true)
+for(const [s,name] of chapters){
+ const b=document.createElement('button'),u=Math.floor(s)
+ b.innerHTML='<time>'+String(Math.floor(u/60)).padStart(2,'0')+':'+String(u%60).padStart(2,'0')+'</time>'+name
+ b.onclick=()=>{player.currentTime=s+.02;player.play()}
+ timeline.append(b)
+}
+let previous=-1
+player.ontimeupdate=()=>{
+ let index=0
+ for(let j=1;j<chapters.length;j++)if(chapters[j][0]<=player.currentTime)index=j
+ if(index===previous)return
+ if(previous>=0)timeline.children[previous].removeAttribute('aria-current')
+ const item=timeline.children[index]
+ item.setAttribute('aria-current','true')
+ if(!timeline.matches(':hover'))timeline.scrollTop=Math.max(0,item.offsetTop-timeline.clientHeight*.4)
+ previous=index
+}
+const plan=$('plan'),ctx=plan.getContext('2d'),campus=new Image()
+const X=x=>607.5+x-12,Y=y=>607.5+450-y
+let lastDraw='',tick=0
+function drawMap(){
+ const t=player.currentTime||0,phone=$('phone').getAttribute('aria-pressed')==='true'
+ const id=Math.floor(t*60)+'/'+phone
+ if(!campus.naturalWidth||id===lastDraw)return
+ lastDraw=id
+ const rail=phone?flightGuide.phone:flightGuide.wide
+ const index=Math.min(rail.length-1,Math.floor(t*10)),p=rail[index]
+ const q=rail[index===44?44:Math.min(index+1,rail.length-1)]
+ const [x,y,z,yaw,pitch,mm]=p.map((v,i)=>v+(q[i]-v)*(t*10-index))
+ ctx.drawImage(campus,0,0,1215,1215)
+ ctx.fillStyle='rgba(1,18,33,.34)';ctx.fillRect(0,0,1215,1215)
+ ctx.save()
+ ctx.fillStyle='#041934';ctx.beginPath();ctx.arc(75,83,60,0,Math.PI*2);ctx.fill()
+ ctx.fillStyle='#edffff';ctx.font='bold 45px sans-serif';ctx.textAlign='center';ctx.fillText('N',75,124)
+ ctx.beginPath();ctx.moveTo(75,25);ctx.lineTo(96,83);ctx.lineTo(75,71);ctx.lineTo(54,83);ctx.fill()
+ ctx.restore()
+ function point(px,py,r,color){
+    ctx.beginPath();ctx.arc(px,py,r,0,2*Math.PI)
+    ctx.fillStyle=color;ctx.fill();ctx.lineWidth=6;ctx.strokeStyle='#062034';ctx.stroke()
+ }
+ if(t>=4.5&&Y(y)<=1202){
+    ctx.lineJoin='round';ctx.lineCap='round'
+    for(const [color,width] of [['#05344c',15],['#b0feff',7]]){
+       ctx.beginPath()
+       for(let k=Math.max(45,index-38);k<=index;k++)ctx.lineTo(X(rail[k][0]),Y(rail[k][1]))
+       ctx.lineTo(X(x),Y(y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()
+    }
+    ctx.save()
+    ctx.translate(X(x),Y(y))
+    ctx.rotate(yaw*Math.PI/180)
+    const span=Math.atan(18/mm),radius=Math.min(410,Math.max(125,z/Math.tan(Math.max(10,pitch)*Math.PI/180)+75))
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radius,-Math.PI/2-span,-Math.PI/2+span);ctx.closePath()
+    ctx.fillStyle='rgba(0,235,255,.32)';ctx.fill()
+    ctx.strokeStyle='#6effff';ctx.lineWidth=6;ctx.stroke()
+    point(0,0,24,'#61feff')
+    ctx.restore()
+ }
+ for(const [a,b,x,y] of flightGuide.controls){
+   if(t<a||t>=b)continue
+   ctx.beginPath();ctx.arc(X(x),Y(y),37,0,Math.PI*2);ctx.strokeStyle='#ffe7a6';ctx.lineWidth=7;ctx.stroke()
+   point(X(x),Y(y),22,'#ffba46')
+ }
+}
+function nextFrame(){drawMap();if(!player.paused&&!player.ended)tick=requestAnimationFrame(nextFrame)}
+player.addEventListener('play',()=>{cancelAnimationFrame(tick);nextFrame()})
+for(const ev of ['seeked','pause','loadedmetadata'])player.addEventListener(ev,drawMap)
+campus.onload=drawMap
+campus.src='campus.jpg'
+</script></body></html>
+
+
